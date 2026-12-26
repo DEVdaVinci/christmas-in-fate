@@ -5623,6 +5623,7 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     const locked=time<0;
     if(byId('riddle').hidden===locked){
     byId('riddle').hidden = time >= 0;
+    if (remindersStarted) resetReminders();
     byId('shake').hidden = time >= 0;
     document.querySelector('main').classList.toggle('locked',time < 0);
     byId('preview').hidden=time>=0;
@@ -5662,41 +5663,52 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
   let incorrectGuesses = 0;
   let reminderTimer;
   let remindersStarted = false;
-  function highlightControl(control) {
-    control.classList.remove('riddle-reminder');
-    void control.offsetWidth;
-    control.classList.add('riddle-reminder');
-    setTimeout(() => control.classList.remove('riddle-reminder'), 4000);
+  let highlightTimer;
+  function clearHighlights() {
+    clearTimeout(highlightTimer);
+    for (const control of [answerField, submitButton, hintButton]) {
+      control.classList.remove('riddle-reminder');
+    }
+  }
+  function showReminders() {
+    if (riddleForm.hidden || document.hidden) return;
+    const target = answerField.value.trim() ? submitButton : answerField;
+    target.classList.add('riddle-reminder');
+    if (incorrectGuesses >= 3 && !hintButton.disabled) hintButton.classList.add('riddle-reminder');
+    highlightTimer = setTimeout(clearHighlights, 4000);
+    reminderTimer = setTimeout(showReminders, 60000);
   }
   function resetReminders() {
     remindersStarted = true;
+    clearHighlights();
     clearTimeout(reminderTimer);
-    if (riddleForm.hidden || document.hidden) return;
-    reminderTimer = setTimeout(() => {
-      if (riddleForm.hidden || document.hidden) return;
-      highlightControl(answerField.value.trim() ? submitButton : answerField);
-      if (incorrectGuesses >= 3 && revealedHints < hints.length) highlightControl(hintButton);
-      resetReminders();
-    }, 60000);
+    if (!riddleForm.hidden && !document.hidden) reminderTimer = setTimeout(showReminders, 60000);
   }
   riddleForm.addEventListener('pointerdown', resetReminders);
   riddleForm.addEventListener('keydown', resetReminders);
   riddleForm.addEventListener('input', resetReminders);
   document.addEventListener('visibilitychange', () => {
-    clearTimeout(reminderTimer);
-    if (!document.hidden && remindersStarted) resetReminders();
+    if (remindersStarted) resetReminders();
   });
   byId('riddle').addEventListener('submit', event => {
     event.preventDefault();
-    if (content.riddle.answers.some(answer => answerKey(answer) === answerKey(byId('answer').value))) {
+    resetReminders();
+    const guess = answerKey(answerField.value);
+    if (!guess) {
+      byId('riddle-status').textContent = 'Type your guess first.';
+      return;
+    }
+    if (content.riddle.answers.some(answer => answerKey(answer) === guess)) {
       
       renderer.shake();
       seek(0, true);
     } else {
       incorrectGuesses++;
       byId('riddle-status').textContent = 'Try again.';
-      if (incorrectGuesses === 3 && revealedHints < hints.length) highlightControl(hintButton);
-      resetReminders();
+      if (incorrectGuesses === 3 && !hintButton.disabled) {
+        hintButton.classList.add('riddle-reminder');
+        highlightTimer = setTimeout(clearHighlights, 4000);
+      }
     }
   });
   play.onclick = () => {
