@@ -56,6 +56,10 @@ button.primary:hover{background:#ffdfa4}
 .hint{margin-top:14px;font-size:14px;color:#c4d5d4;min-height:32px}
 #hint{padding:3px 0;border:none;color:var(--gold);text-decoration:underline;text-underline-offset:4px;background:none;margin-right:8px}
 #riddle-status{font-size:14px}
+#hint-list { margin: .5rem 0; padding-left: 1.4rem; }
+.riddle-reminder { outline: 4px solid #f5c859 !important; outline-offset: 4px; animation: riddle-glow 1.3s ease-in-out 3; }
+@keyframes riddle-glow { 50% { box-shadow: 0 0 20px 6px #f5c859; } }
+@media (prefers-reduced-motion: reduce) { .riddle-reminder { animation: none; } }
 .locked #verse,.locked .transport{display:none}
 main:not(.locked){max-width:1120px}
 main:not(.locked) .stage{width:min(100%,calc((100svh - 230px)*1.5));min-width:min(540px,100%);margin:15px auto 0}
@@ -160,8 +164,9 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
     <form id="riddle"><div class="kicker">A Christmas riddle</div>
       <p id="question"></p>
       <label class="sr-only" for="answer">Your answer</label>
-      <div class="row"><input id="answer" placeholder="Your guess" required autocomplete="off"><button class="primary" type="submit">Open card &nbsp; →</button></div>
-      <div class="hint"><button type="button" id="hint">Need a hint?</button> <small id="riddle-status" aria-live="polite"></small></div>
+      <label for="answer">Type your guess, then press Submit.</label>
+      <div class="row"><input id="answer" placeholder="Your guess" required autocomplete="off"><button class="primary" type="submit">Submit &nbsp; →</button></div>
+      <div class="hint"><button type="button" id="hint">Hints</button> <small id="riddle-status" aria-live="polite"></small><ol id="hint-list" aria-live="polite"></ol></div>
       <button type="button" id="preview">▶ &nbsp; Skip riddle and watch</button>
     </form>
   </article>
@@ -5640,6 +5645,47 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
   function answerKey(value) {
     return value.normalize('NFKC').toLowerCase().replace(/[‘’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^[\s]*(a|an|the)\s+/, '').replace(/[.!?]+$/, '').trim();
   }
+  const hints = [
+    'It’s a Christmas favorite you can watch on TV.',
+    'The answer is one word.',
+    'The answer is also something you can eat.',
+    'It started as a comic strip.',
+    'The same characters also appear in Halloween and Thanksgiving specials.',
+    'Charlie Brown and Snoopy are part of it.',
+    'It’s a type of nut.'
+  ];
+  const riddleForm = byId('riddle');
+  const answerField = byId('answer');
+  const hintButton = byId('hint');
+  const submitButton = riddleForm.querySelector('[type="submit"]');
+  let revealedHints = 0;
+  let incorrectGuesses = 0;
+  let reminderTimer;
+  let remindersStarted = false;
+  function highlightControl(control) {
+    control.classList.remove('riddle-reminder');
+    void control.offsetWidth;
+    control.classList.add('riddle-reminder');
+    setTimeout(() => control.classList.remove('riddle-reminder'), 4000);
+  }
+  function resetReminders() {
+    remindersStarted = true;
+    clearTimeout(reminderTimer);
+    if (riddleForm.hidden || document.hidden) return;
+    reminderTimer = setTimeout(() => {
+      if (riddleForm.hidden || document.hidden) return;
+      highlightControl(answerField.value.trim() ? submitButton : answerField);
+      if (incorrectGuesses >= 3 && revealedHints < hints.length) highlightControl(hintButton);
+      resetReminders();
+    }, 60000);
+  }
+  riddleForm.addEventListener('pointerdown', resetReminders);
+  riddleForm.addEventListener('keydown', resetReminders);
+  riddleForm.addEventListener('input', resetReminders);
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(reminderTimer);
+    if (!document.hidden && remindersStarted) resetReminders();
+  });
   byId('riddle').addEventListener('submit', event => {
     event.preventDefault();
     if (content.riddle.answers.some(answer => answerKey(answer) === answerKey(byId('answer').value))) {
@@ -5647,10 +5693,10 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
       renderer.shake();
       seek(0, true);
     } else {
-      const guess = answerKey(byId('answer').value);
-      byId('riddle-status').textContent = /\bsnoopy\b/.test(guess) && content.riddle.answers.some(a => answerKey(a) === 'peanuts')
-        ? 'You found the pilot! What’s the name of the whole gang?'
-        : 'Try again. ' + content.riddle.hint;
+      incorrectGuesses++;
+      byId('riddle-status').textContent = 'Try again.';
+      if (incorrectGuesses === 3 && revealedHints < hints.length) highlightControl(hintButton);
+      resetReminders();
     }
   });
   play.onclick = () => {
@@ -5658,7 +5704,16 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     else seek(time, !playing);
   };
   byId('preview').onclick=()=>play.click();
-  byId('hint').onclick=()=>{byId('riddle-status').textContent=content.riddle.hint};
+  hintButton.onclick = () => {
+    if (revealedHints >= hints.length) return;
+    const item = document.createElement('li');
+    item.textContent = hints[revealedHints++];
+    byId('hint-list').appendChild(item);
+    byId('riddle-status').textContent = `Hint ${revealedHints} of ${hints.length}`;
+    hintButton.textContent = revealedHints === hints.length ? 'All hints shown' : 'Next hint';
+    hintButton.disabled = revealedHints === hints.length;
+    resetReminders();
+  };
   canvas.addEventListener('pointerdown',()=>{if(time<0)renderer.shake()});
   byId('shake').onclick = () => { renderer.shake(); draw(); };
   byId('visit-house').onclick = () => {  seek(17.8, true); };
