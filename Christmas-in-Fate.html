@@ -184,7 +184,7 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
   <header class="masthead">
     <div class="identity"><svg width="35" height="35" aria-hidden="true" viewBox="-20 -20 40 40" stroke="currentColor" stroke-width="1.5" fill="none"><path id="arm" d="M0 0V-19M-6 -15L0 -9L6 -15M-4 -8L0 -4L4 -8"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/></svg><h1 id="card-title">Christmas 2026</h1></div>
     <div class="actions">
-      <button id="mute" type="button">
+      <button id="mute" type="button" hidden>
         <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 9h4l5-4v14l-5-4H3Z"/>
           <path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/>
@@ -211,7 +211,7 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
     <button id="visit-house">House photo · visit again</button>
     <button id="visit-tea">Tea photo · continue</button>
   </div>
-  <div class="transport row">
+  <div class="transport row" hidden inert>
     <button class="primary" id="play">Play</button>
     <select id="scenes" aria-label="Jump to scene"></select>
     <input id="position" type="range" min="0" step=".1" value="0" aria-label="Scrub through the card">
@@ -6363,9 +6363,15 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
       byId('hint-list').replaceChildren();
       byId('riddle-status').textContent = '';
     }
+    transport.hidden = locked;
+    transport.inert = locked;
+    for (const control of transport.querySelectorAll('button,select,input')) control.disabled = locked;
+    byId('mute').hidden = locked;
     if (locked) startIntroCues();
-    else stopIntroCues();
-    if (remindersStarted) resetReminders();
+    else {
+      stopIntroCues();
+      clearTimeout(reminderTimer);
+    }
     byId('shake').hidden = time >= 0;
     document.querySelector('main').classList.toggle('locked',time < 0);
     byId('preview').hidden=time>=0;
@@ -6400,6 +6406,7 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     'Charlie Brown and Snoopy are part of it.',
     'It’s a type of nut.'
   ];
+  const transport = document.querySelector('.transport');
   const riddleForm = byId('riddle');
   const answerField = byId('answer');
   const hintButton = byId('hint');
@@ -6417,6 +6424,8 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
   function startIntroCues() {
     stopIntroCues();
     if (document.hidden || riddleForm.hidden) return;
+    clearTimeout(reminderTimer);
+    reminderTimer = setTimeout(showReminders, 60000);
     const controls = [answerField, submitButton, hintButton];
     function nextCue() {
       if (document.hidden || riddleForm.hidden) return;
@@ -6454,8 +6463,13 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
   riddleForm.addEventListener('keydown', resetReminders);
   riddleForm.addEventListener('input', resetReminders);
   document.addEventListener('visibilitychange', () => {
-    if (remindersStarted) resetReminders();
-    else if (!riddleForm.hidden) startIntroCues();
+    if (document.hidden) {
+      stopIntroCues();
+      clearTimeout(reminderTimer);
+    } else if (!riddleForm.hidden) {
+      if (remindersStarted) resetReminders();
+      else startIntroCues();
+    }
   });
   byId('riddle').addEventListener('submit', event => {
     event.preventDefault();
@@ -6479,10 +6493,14 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     }
   });
   play.onclick = () => {
-    if (time < 0 || time === end) {  renderer.shake(); seek(0, true); }
+    if (time < 0) return;
+    if (time === end) { renderer.shake(); seek(0, true); }
     else seek(time, !playing);
   };
-  byId('preview').onclick=()=>play.click();
+  byId('preview').onclick = () => {
+    renderer.shake();
+    seek(0, true);
+  };
   hintButton.onclick = () => {
     if (revealedHints >= hints.length) return;
     const item = document.createElement('li');
@@ -6855,8 +6873,7 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
       seek(Math.max(0,Math.min(end,(Math.round(time*30)+(event.code==='ArrowRight'?step:-step))/30)));
     }
   });
-  if(location.hash==='#watch')play.click();
-  else startIntroCues();
+  startIntroCues();
   requestAnimationFrame(tick);
   requestAnimationFrame(()=>setTimeout(beginLoading, 0));
 })();
