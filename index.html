@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:auto}
 .kicker{font-size:12px;text-transform:uppercase;font-weight:600;color:var(--gold);letter-spacing:.23em;display:flex;align-items:center;gap:14px}
 .kicker:before,.kicker:after{content:"";width:42px;height:1px;background:var(--gold)}
 .kicker:before{display:none}
-#riddle{max-width:445px}
+#riddle{max-width:445px;min-width:0}
 #question{font:normal clamp(25px,2.45vw,39px)/1.28 Georgia,serif;text-wrap:pretty;margin:20px 0 30px}
 #riddle .row{flex-wrap:nowrap;gap:5px;padding:5px 5px 5px 17px;background:#01151c69;border:1px solid #b5cabb6b;border-radius:40px}
 #riddle input{min-width:0;flex:1;background:transparent;border:none;color:#fff9e7;padding:6px 0}
@@ -56,7 +56,15 @@ button.primary:hover{background:#ffdfa4}
 .hint{margin-top:14px;font-size:14px;color:#c4d5d4;min-height:32px}
 #hint{padding:3px 0;border:none;color:var(--gold);text-decoration:underline;text-underline-offset:4px;background:none;margin-right:8px}
 #riddle-status{font-size:14px}
-#hint-list { margin: .5rem 0; padding-left: 1.4rem; }
+#hint-list { margin: .5rem 0; padding-left: 1.4rem; text-align: left; }
+#hint-list:empty { display: none; }
+#hint-list li:last-child { color: #fff9e7; scroll-margin-block: 12px; }
+#hint-list li + li { margin-top: .3rem; }
+#hint { min-height: 44px; min-width: 48px; }
+@media (min-width: 801px) and (max-width: 950px) {
+  .locked article { grid-template-columns: 53% minmax(0, 1fr); }
+  #riddle .primary { padding-inline: 12px; }
+}
 .riddle-reminder { outline: 4px solid #f5c859 !important; outline-offset: 4px; animation: riddle-glow 1.3s ease-in-out 3; }
 @keyframes riddle-glow { 50% { box-shadow: 0 0 20px 6px #f5c859; } }
 @media (prefers-reduced-motion: reduce) { .riddle-reminder { animation: none; } }
@@ -5623,6 +5631,16 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     const locked=time<0;
     if(byId('riddle').hidden===locked){
     byId('riddle').hidden = time >= 0;
+    if (locked) {
+      riddleForm.reset();
+      revealedHints = 0;
+      incorrectGuesses = 0;
+      remindersStarted = false;
+      hintButton.disabled = false;
+      hintButton.textContent = 'Hints';
+      byId('hint-list').replaceChildren();
+      byId('riddle-status').textContent = '';
+    }
     if (remindersStarted) resetReminders();
     byId('shake').hidden = time >= 0;
     document.querySelector('main').classList.toggle('locked',time < 0);
@@ -5721,6 +5739,7 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
     const item = document.createElement('li');
     item.textContent = hints[revealedHints++];
     byId('hint-list').appendChild(item);
+    item.scrollIntoView({block: 'nearest'});
     byId('riddle-status').textContent = `Hint ${revealedHints} of ${hints.length}`;
     hintButton.textContent = revealedHints === hints.length ? 'All hints shown' : 'Next hint';
     hintButton.disabled = revealedHints === hints.length;
