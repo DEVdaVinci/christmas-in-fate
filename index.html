@@ -145,7 +145,7 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
 #mute:disabled{opacity:.65;cursor:default}
 #preview{font-size:15px;min-height:44px;padding:7px 0}
 #preview:hover,#save-card a:hover{color:#fff3d8;text-decoration:underline;text-underline-offset:4px}
-#save-card{text-align:center;margin-top:12px}
+#save-card{text-align:center;margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #save-card a{color:var(--gold);font-size:14px;padding:7px 16px;text-decoration:none;border:1px solid var(--line);border-radius:30px}
 #save-card a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .locked article{min-height:calc(95svh - 153px)}
@@ -219,9 +219,12 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
     <output id="timecode"></output>
   </div>
   <footer id="save-card" hidden>
-    <a id="download-card" download="Christmas-in-Fate-Interactive.html">
+    <a id="download-video" href="Christmas-in-Fate.mp4" download="Christmas-in-Fate.mp4" hidden>
+      Download video (MP4 · 47 MB)
+    </a>
+    <a id="download-card" href="Christmas-in-Fate.html" download="Christmas-in-Fate-Interactive.html">
       <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
-      Download card (.html)
+      Download interactive card (HTML · 24 MB)
     </a>
   </footer>
 </main>
@@ -6185,6 +6188,7 @@ function captionFor(line,t){return t>=69.9&&t<71.74&&line.startsWith('But survey
       byId('riddle-status').textContent = '';
     }
     transport.hidden = locked;
+    byId('download-video').hidden = locked;
     transport.inert = locked;
     for (const control of transport.querySelectorAll('button,select,input')) control.disabled = locked;
     byId('mute').hidden = locked;
