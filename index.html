@@ -145,7 +145,7 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
 #mute:disabled{opacity:.65;cursor:default}
 #preview{font-size:15px;min-height:44px;padding:7px 0}
 #preview:hover,#save-card a:hover{color:#fff3d8;text-decoration:underline;text-underline-offset:4px}
-#save-card{display:flex;align-items:center;gap:10px}
+#save-card{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:auto;padding:14px 0 max(8px,env(safe-area-inset-bottom))}
 #save-card a{color:var(--gold);font-size:14px;padding:7px 16px;text-decoration:none;border:1px solid var(--line);border-radius:30px}
 #save-card a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .locked article{min-height:calc(95svh - 153px)}
@@ -177,14 +177,14 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
 #save-card a{white-space:nowrap}
 .masthead .actions{margin-left:auto}
 @media(max-width:800px){
-  .masthead{flex-wrap:wrap;row-gap:6px}
+
   #save-card{width:100%;justify-content:center;gap:8px}
   #save-card a{font-size:14px;padding:6px 12px}
 }
 @media(max-width:360px){
   #save-card a{padding-inline:9px;font-size:13px;gap:5px}
-  .locked .stage{max-width:min(100%,27svh)}
-  .masthead{padding-block:5px}
+
+
 }
 </style>
   
@@ -205,14 +205,6 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
         <span>Mute</span>
       </button>
       <button id="open-settings" type="button" hidden>Settings</button>
-    </div>
-    <div id="save-card">
-      <a id="download-card" href="Christmas-in-Fate.html" download="Christmas-in-Fate-Interactive.html" aria-label="Download interactive card for offline use, HTML, 24 MB">
-        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download card
-      </a>
-      <a id="download-video" href="Christmas-in-Fate.mp4" download="Christmas-in-Fate.mp4" aria-label="Download video, MP4, 47 MB">
-        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Video (MP4)
-      </a>
     </div>
   </header>
   <article><div class="stage">
@@ -240,6 +232,14 @@ dialog button[aria-pressed=true]{background:#24523f;color:white}
     <output id="timecode"></output>
   </div>
 
+  <footer id="save-card">
+      <a id="download-card" href="Christmas-in-Fate.html" download="Christmas-in-Fate-Interactive.html" aria-label="Download interactive card for offline use, HTML, 24 MB">
+        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download card
+      </a>
+      <a id="download-video" href="Christmas-in-Fate.mp4" download="Christmas-in-Fate.mp4" aria-label="Download video, MP4, 47 MB">
+        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Video (MP4)
+      </a>
+    </footer>
 </main>
 <dialog id="settings">
   <div class="settings-head"><h2>Card settings</h2><button id="close-settings" type="button">Done</button></div>
